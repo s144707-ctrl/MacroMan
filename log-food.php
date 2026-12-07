@@ -1,3 +1,18 @@
+<?php
+
+include("db.php");
+
+// the food list for the dropdown comes from the foods table
+$foodList = array();
+$result = mysqli_query($conn, "SELECT food_id, name FROM foods ORDER BY name");
+
+while ($row = mysqli_fetch_assoc($result)) {
+    $foodList[] = $row;
+}
+
+mysqli_close($conn);
+
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -51,10 +66,10 @@
             <div class="collapse navbar-collapse" id="mainNav">
                 <ul class="navbar-nav ms-auto align-items-xl-center">
                     <li class="nav-item"><a class="nav-link text-nowrap" href="index.html">Home</a></li>
-                    <li class="nav-item"><a class="nav-link text-nowrap" href="dashboard.html">Dashboard</a></li>
-                    <li class="nav-item"><a class="nav-link text-nowrap active" aria-current="page" href="log-food.html">Log Food</a></li>
-                    <li class="nav-item"><a class="nav-link text-nowrap" href="food-database.html">Food Database</a></li>
-                    <li class="nav-item"><a class="nav-link text-nowrap" href="progress.html">Progress</a></li>
+                    <li class="nav-item"><a class="nav-link text-nowrap" href="dashboard.php">Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link text-nowrap active" aria-current="page" href="log-food.php">Log Food</a></li>
+                    <li class="nav-item"><a class="nav-link text-nowrap" href="food-database.php">Food Database</a></li>
+                    <li class="nav-item"><a class="nav-link text-nowrap" href="progress.php">Progress</a></li>
                     <li class="nav-item"><a class="nav-link text-nowrap" href="goals.html">Goals &amp; Profile</a></li>
                     <li class="nav-item"><a class="nav-link text-nowrap" href="calculate.html">Calculator</a></li>
                     <li class="nav-item"><a class="nav-link text-nowrap" href="questionnaire.html">Feedback</a></li>
@@ -85,8 +100,7 @@
 
                         <h2 class="h4 text-danger mb-3">Meal Details</h2>
 
-                        <form action="https://httpbin.org/get" method="get" class="needs-validation" novalidate>
-                            <input type="hidden" name="form_type" value="log_meal" />
+                        <form id="logForm" action="add_meal.php" method="post" class="needs-validation" novalidate>
 
                             <div class="row g-3 mb-4">
                                 <div class="col-md-6">
@@ -109,15 +123,13 @@
 
                                 <div class="col-md-8">
                                     <label for="food_select" class="form-label fw-bold">Select Food <span class="text-danger">*</span></label>
-                                    <select class="form-select" id="food_select" name="food_item" required>
+                                    <select class="form-select" id="food_select" name="food_id" required>
                                         <option value="">-- Choose from database --</option>
-                                        <option value="shuwa">Omani Shuwa</option>
-                                        <option value="majboos">Chicken Majboos</option>
-                                        <option value="harees">Harees</option>
-                                        <option value="rakhal">Omani Bread (Rakhal) with Honey</option>
-                                        <option value="karak">Karak Tea</option>
-                                        <option value="dates">Khalas Dates</option>
-                                        <option value="laban">Laban</option>
+                                        <?php
+                                        foreach ($foodList as $f) {
+                                            print("<option value=\"" . $f["food_id"] . "\">" . htmlspecialchars($f["name"]) . "</option>");
+                                        }
+                                        ?>
                                     </select>
                                     <div class="invalid-feedback">Please select a dish from the list.</div>
                                 </div>
@@ -142,8 +154,8 @@
                         <h2 class="h4 text-danger mb-3">Quick Tips for Logging</h2>
                         <ul class="mb-0">
                             <li class="mb-2">Be accurate with portion sizes (e.g., 1 plate vs 0.5 plate).</li>
-                            <li class="mb-2">If you can't find your dish, search the <a href="food-database.html">Food Database</a> first.</li>
-                            <li>Once logged, check your updated totals on the <a href="dashboard.html">Dashboard</a>.</li>
+                            <li class="mb-2">If you can't find your dish, search the <a href="food-database.php">Food Database</a> first.</li>
+                            <li>Once logged, check your updated totals on the <a href="dashboard.php">Dashboard</a>.</li>
                         </ul>
                     </div>
                 </div>
@@ -156,5 +168,16 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Bootstrap validation: stop the form from being sent if a field is invalid
+        var logForm = document.getElementById("logForm");
+
+        logForm.addEventListener("submit", function (event) {
+            if (!logForm.checkValidity()) {
+                event.preventDefault();
+            }
+            logForm.classList.add("was-validated");
+        });
+    </script>
 </body>
 </html>

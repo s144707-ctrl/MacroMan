@@ -1,3 +1,98 @@
+<?php
+
+include("db.php");
+
+// goal targets (same values as the Dashboard page)
+$goalCalories = 2200;
+$goalProtein = 138;
+$minCalories = $goalCalories * 0.95;   // a day meets the goal at 95% of the target or more
+
+// function that loops over the days and prints the whole XHTML table
+function displayDayLogs($days, $minCalories) {
+    print("<table class='table table-striped table-hover table-bordered align-middle caption-top'>");
+    print("<caption>Nutritional intake per logged day</caption>");
+    print("<thead class='table-dark'><tr>");
+    print("<th>Day</th><th>Date</th>");
+    print("<th class='text-end'>Calories (kcal)</th><th class='text-end'>Protein (g)</th>");
+    print("<th class='text-end'>Carbs (g)</th><th class='text-end'>Fat (g)</th><th>Status</th>");
+    print("</tr></thead>");
+    print("<tbody>");
+
+    if (count($days) == 0) {
+        print("<tr><td colspan='7' class='text-center text-muted py-3'>No days match your search.</td></tr>");
+    }
+
+    foreach ($days as $d) {
+        print("<tr>");
+        print("<td>" . htmlspecialchars($d["day"]) . "</td>");
+        print("<td>" . date("j M Y", strtotime($d["log_date"])) . "</td>");
+        print("<td class='text-end'>" . number_format($d["calories"]) . "</td>");
+        print("<td class='text-end'>" . $d["protein"] . "</td>");
+        print("<td class='text-end'>" . $d["carbs"] . "</td>");
+        print("<td class='text-end'>" . $d["fat"] . "</td>");
+
+        // status badge: Met when calories reach the target
+        if ($d["calories"] >= $minCalories)
+            print("<td><span class='badge text-bg-success'>Met</span></td>");
+        else
+            print("<td><span class='badge text-bg-secondary'>Under</span></td>");
+
+        print("</tr>");
+    }
+
+    print("</tbody>");
+    print("<tfoot class='table-danger fw-bold'><tr>");
+    print("<td colspan='2'>Daily Goal Target</td>");
+    print("<td class='text-end'>2,200</td><td class='text-end'>138</td>");
+    print("<td class='text-end'>248</td><td class='text-end'>73</td><td></td>");
+    print("</tr></tfoot>");
+    print("</table>");
+}
+
+// values from the search form (empty when the page is first opened)
+$searchDay = "";
+$searchStatus = "";
+
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    $searchDay = trim($_POST["day"]);
+    $searchStatus = $_POST["status"];
+}
+
+// build the search query
+$safeDay = mysqli_real_escape_string($conn, $searchDay);
+$sql = "SELECT * FROM day_logs WHERE day LIKE '%$safeDay%'";
+
+if ($searchStatus == "met")
+    $sql .= " AND calories >= $minCalories";
+else if ($searchStatus == "under")
+    $sql .= " AND calories < $minCalories";
+
+$sql .= " ORDER BY log_date";
+
+$days = array();
+$result = mysqli_query($conn, $sql);
+
+while ($row = mysqli_fetch_assoc($result)) {
+    $days[] = $row;
+}
+
+// averages of ALL logged days for the summary cards
+$sql = "SELECT AVG(calories) AS c, AVG(protein) AS p, AVG(carbs) AS cb, AVG(fat) AS f FROM day_logs";
+$result = mysqli_query($conn, $sql);
+$avg = mysqli_fetch_assoc($result);
+
+$avgCalories = round($avg["c"]);
+$avgProtein = round($avg["p"]);
+$avgCarbs = round($avg["cb"]);
+$avgFat = round($avg["f"]);
+
+// adherence = average as a percent of the goal, capped at 100
+$calorieAdherence = min(100, round($avgCalories / $goalCalories * 100));
+$proteinAdherence = min(100, round($avgProtein / $goalProtein * 100));
+
+mysqli_close($conn);
+
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -22,10 +117,10 @@
             <div class="collapse navbar-collapse" id="mainNav">
                 <ul class="navbar-nav ms-auto align-items-xl-center">
                     <li class="nav-item"><a class="nav-link text-nowrap" href="index.html">Home</a></li>
-                    <li class="nav-item"><a class="nav-link text-nowrap" href="dashboard.html">Dashboard</a></li>
-                    <li class="nav-item"><a class="nav-link text-nowrap" href="log-food.html">Log Food</a></li>
-                    <li class="nav-item"><a class="nav-link text-nowrap" href="food-database.html">Food Database</a></li>
-                    <li class="nav-item"><a class="nav-link text-nowrap active" aria-current="page" href="progress.html">Progress</a></li>
+                    <li class="nav-item"><a class="nav-link text-nowrap" href="dashboard.php">Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link text-nowrap" href="log-food.php">Log Food</a></li>
+                    <li class="nav-item"><a class="nav-link text-nowrap" href="food-database.php">Food Database</a></li>
+                    <li class="nav-item"><a class="nav-link text-nowrap active" aria-current="page" href="progress.php">Progress</a></li>
                     <li class="nav-item"><a class="nav-link text-nowrap" href="goals.html">Goals &amp; Profile</a></li>
                     <li class="nav-item"><a class="nav-link text-nowrap" href="calculate.html">Calculator</a></li>
                     <li class="nav-item"><a class="nav-link text-nowrap" href="questionnaire.html">Feedback</a></li>
@@ -44,12 +139,12 @@
             Track your weekly averages and stay consistent with your nutritional targets.
         </p>
 
-        <!-- Summary cards: values are calculated by updateSummary() in js/tables.js -->
+        <!-- Summary cards: averages are calculated in PHP from the day_logs table -->
         <div class="row g-3 mb-4">
             <div class="col-6 col-lg-3">
                 <div class="card text-white bg-danger text-center h-100">
                     <div class="card-body">
-                        <p class="h3 fw-bold mb-0" id="avgCalories">&ndash;</p>
+                        <p class="h3 fw-bold mb-0"><?php echo number_format($avgCalories); ?></p>
                         <p class="mb-0">Avg kcal / day</p>
                     </div>
                 </div>
@@ -57,7 +152,7 @@
             <div class="col-6 col-lg-3">
                 <div class="card text-white bg-dark text-center h-100">
                     <div class="card-body">
-                        <p class="h3 fw-bold mb-0" id="avgProtein">&ndash;</p>
+                        <p class="h3 fw-bold mb-0"><?php echo $avgProtein; ?> g</p>
                         <p class="mb-0">Avg Protein / day</p>
                     </div>
                 </div>
@@ -65,7 +160,7 @@
             <div class="col-6 col-lg-3">
                 <div class="card text-white bg-success text-center h-100">
                     <div class="card-body">
-                        <p class="h3 fw-bold mb-0" id="avgCarbs">&ndash;</p>
+                        <p class="h3 fw-bold mb-0"><?php echo $avgCarbs; ?> g</p>
                         <p class="mb-0">Avg Carbs / day</p>
                     </div>
                 </div>
@@ -73,7 +168,7 @@
             <div class="col-6 col-lg-3">
                 <div class="card text-white bg-secondary text-center h-100">
                     <div class="card-body">
-                        <p class="h3 fw-bold mb-0" id="avgFat">&ndash;</p>
+                        <p class="h3 fw-bold mb-0"><?php echo $avgFat; ?> g</p>
                         <p class="mb-0">Avg Fat / day</p>
                     </div>
                 </div>
@@ -81,86 +176,62 @@
         </div>
 
         <!-- Search (filter) form -->
-        <form id="daySearchForm" class="row g-2 align-items-end mb-3">
+        <form id="daySearchForm" method="post" action="progress.php" class="row g-2 align-items-end mb-3">
             <div class="col-sm-5 col-lg-4">
                 <label for="daySearch" class="form-label">Search day</label>
-                <input type="text" class="form-control" id="daySearch" placeholder="e.g. Monday" />
+                <input type="text" class="form-control" id="daySearch" name="day" value="<?php echo htmlspecialchars($searchDay); ?>" placeholder="e.g. Monday" />
             </div>
             <div class="col-sm-4 col-lg-3">
                 <label for="statusFilter" class="form-label">Calorie goal</label>
-                <select class="form-select" id="statusFilter">
+                <select class="form-select" id="statusFilter" name="status">
                     <option value="">All days</option>
-                    <option value="met">Met goal</option>
-                    <option value="under">Under goal</option>
+                    <option value="met"<?php if ($searchStatus == "met") echo " selected"; ?>>Met goal</option>
+                    <option value="under"<?php if ($searchStatus == "under") echo " selected"; ?>>Under goal</option>
                 </select>
             </div>
             <div class="col-sm-3 col-lg-5 d-flex gap-2">
                 <button type="submit" class="btn btn-danger">Search</button>
-                <button type="button" class="btn btn-outline-secondary" id="showAllDays">Show all</button>
+                <a href="progress.php" class="btn btn-outline-secondary">Show all</a>
             </div>
         </form>
 
-        <!-- Dynamic table: the tbody starts empty and is filled by displayDayLogs() in js/tables.js -->
+        <!-- table filled by the PHP function displayDayLogs() from the day_logs table -->
         <h2 class="h3">Macro History</h2>
         <div class="table-responsive mb-4">
-            <table class="table table-striped table-hover table-bordered align-middle caption-top">
-                <caption>Nutritional intake per logged day</caption>
-                <thead class="table-dark">
-                    <tr>
-                        <th>Day</th>
-                        <th>Date</th>
-                        <th class="text-end">Calories (kcal)</th>
-                        <th class="text-end">Protein (g)</th>
-                        <th class="text-end">Carbs (g)</th>
-                        <th class="text-end">Fat (g)</th>
-                        <th>Status</th>
-                    </tr>
-                </thead>
-                <tbody id="progressTableBody"></tbody>
-                <tfoot class="table-danger fw-bold">
-                    <tr>
-                        <td colspan="2">Daily Goal Target</td>
-                        <td class="text-end">2,200</td>
-                        <td class="text-end">138</td>
-                        <td class="text-end">248</td>
-                        <td class="text-end">73</td>
-                        <td></td>
-                    </tr>
-                </tfoot>
-            </table>
+            <?php displayDayLogs($days, $minCalories); ?>
         </div>
 
         <div class="row g-4 mb-4">
-            <!-- Add Day form: pushes a new DayLog() into the array and refreshes the table -->
+            <!-- Add Day form: sends the data to add_day.php which inserts it into MySQL -->
             <div class="col-lg-7">
                 <div class="card shadow-sm h-100">
                     <div class="card-header bg-danger text-white fw-semibold">Add a Day</div>
                     <div class="card-body">
-                        <form id="addDayForm" class="needs-validation" novalidate>
+                        <form id="addDayForm" method="post" action="add_day.php" class="needs-validation" novalidate>
                             <div class="row g-3">
                                 <div class="col-12">
                                     <label for="logDate" class="form-label">Date</label>
-                                    <input type="date" class="form-control" id="logDate" required />
+                                    <input type="date" class="form-control" id="logDate" name="log_date" required />
                                     <div class="invalid-feedback">Please choose a date.</div>
                                 </div>
                                 <div class="col-6 col-md-3">
                                     <label for="logCalories" class="form-label">Calories</label>
-                                    <input type="number" class="form-control" id="logCalories" min="0" max="10000" required />
+                                    <input type="number" class="form-control" id="logCalories" name="calories" min="0" max="10000" required />
                                     <div class="invalid-feedback">0 &ndash; 10000</div>
                                 </div>
                                 <div class="col-6 col-md-3">
                                     <label for="logProtein" class="form-label">Protein (g)</label>
-                                    <input type="number" class="form-control" id="logProtein" min="0" max="500" required />
+                                    <input type="number" class="form-control" id="logProtein" name="protein" min="0" max="500" required />
                                     <div class="invalid-feedback">0 &ndash; 500</div>
                                 </div>
                                 <div class="col-6 col-md-3">
                                     <label for="logCarbs" class="form-label">Carbs (g)</label>
-                                    <input type="number" class="form-control" id="logCarbs" min="0" max="1000" required />
+                                    <input type="number" class="form-control" id="logCarbs" name="carbs" min="0" max="1000" required />
                                     <div class="invalid-feedback">0 &ndash; 1000</div>
                                 </div>
                                 <div class="col-6 col-md-3">
                                     <label for="logFat" class="form-label">Fat (g)</label>
-                                    <input type="number" class="form-control" id="logFat" min="0" max="500" required />
+                                    <input type="number" class="form-control" id="logFat" name="fat" min="0" max="500" required />
                                     <div class="invalid-feedback">0 &ndash; 500</div>
                                 </div>
                             </div>
@@ -173,22 +244,22 @@
                 </div>
             </div>
 
-            <!-- Goal adherence: <progress> values are set by updateSummary() -->
+            <!-- Goal adherence: <progress> values are calculated in PHP -->
             <div class="col-lg-5">
                 <div class="card shadow-sm h-100">
                     <div class="card-header bg-dark text-white fw-semibold">Weekly Goal Adherence</div>
                     <div class="card-body">
                         <div class="d-flex justify-content-between">
                             <label for="calorieAdherence">Calorie target</label>
-                            <span class="fw-bold" id="calorieAdherenceText"></span>
+                            <span class="fw-bold"><?php echo $calorieAdherence; ?>%</span>
                         </div>
-                        <progress id="calorieAdherence" class="w-100 mb-3" max="100" value="0"></progress>
+                        <progress id="calorieAdherence" class="w-100 mb-3" max="100" value="<?php echo $calorieAdherence; ?>"></progress>
 
                         <div class="d-flex justify-content-between">
                             <label for="proteinAdherence">Protein target</label>
-                            <span class="fw-bold" id="proteinAdherenceText"></span>
+                            <span class="fw-bold"><?php echo $proteinAdherence; ?>%</span>
                         </div>
-                        <progress id="proteinAdherence" class="w-100 mb-3" max="100" value="0"></progress>
+                        <progress id="proteinAdherence" class="w-100 mb-3" max="100" value="<?php echo $proteinAdherence; ?>"></progress>
 
                         <p class="small text-muted mb-0">Based on the average of all logged days.</p>
                     </div>
@@ -201,27 +272,21 @@
         </p>
     </main>
 
-    <!-- Bootstrap modal: opened by showAddedModal() in js/tables.js after an item is added -->
-    <div class="modal fade" id="addedModal" tabindex="-1" aria-labelledby="addedModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header bg-success text-white">
-                    <h2 class="modal-title fs-5" id="addedModalLabel">Day added ✓</h2>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body" id="addedModalBody"></div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-success" data-bs-dismiss="modal">OK</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <footer class="bg-dark text-white text-center py-3">
         &copy; 2026 MacrOman &mdash; Team Prospects | COMP3700, Sultan Qaboos University
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="js/tables.js"></script>
+    <script>
+        // Bootstrap validation: stop the form from being sent if a field is invalid
+        var dayForm = document.getElementById("addDayForm");
+
+        dayForm.addEventListener("submit", function (event) {
+            if (!dayForm.checkValidity()) {
+                event.preventDefault();
+            }
+            dayForm.classList.add("was-validated");
+        });
+    </script>
 </body>
 </html>

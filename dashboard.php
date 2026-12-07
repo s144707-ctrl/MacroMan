@@ -1,3 +1,64 @@
+<?php
+
+include("db.php");
+
+// daily goal targets for calories protein carbs and fat
+$goalCalories = 2200;
+$goalProtein = 138;
+$goalCarbs = 248;
+$goalFat = 73;
+
+// the latest logged day up to today is shown (days in the future are ignored)
+$sql = "SELECT * FROM day_logs WHERE log_date <= CURDATE() ORDER BY log_date DESC LIMIT 1";
+$result = mysqli_query($conn, $sql);
+
+$hasDay = (mysqli_num_rows($result) > 0);
+
+if ($hasDay) {
+    $today = mysqli_fetch_assoc($result);
+    $logId = $today["log_id"];
+    $eatenCalories = $today["calories"];
+    $eatenProtein = $today["protein"];
+    $eatenCarbs = $today["carbs"];
+    $eatenFat = $today["fat"];
+    $dateText = date("l, j F Y", strtotime($today["log_date"]));
+} else {
+    $logId = 0;
+    $eatenCalories = 0;
+    $eatenProtein = 0;
+    $eatenCarbs = 0;
+    $eatenFat = 0;
+    $dateText = "No day logged yet";
+}
+
+// what is left of each goal (never below zero)
+$leftCalories = max(0, $goalCalories - $eatenCalories);
+$leftProtein = max(0, $goalProtein - $eatenProtein);
+$leftCarbs = max(0, $goalCarbs - $eatenCarbs);
+$leftFat = max(0, $goalFat - $eatenFat);
+
+// meals of that day joined with the foods table
+$sql = "SELECT m.meal_type, m.servings, f.name, f.portion, f.calories, f.protein, f.carbs, f.fat
+        FROM meals m JOIN foods f ON m.food_id = f.food_id
+        WHERE m.log_id = $logId
+        ORDER BY FIELD(m.meal_type, 'Breakfast', 'Lunch', 'Snack', 'Dinner'), m.meal_id";
+$result = mysqli_query($conn, $sql);
+
+$meals = array();
+$mealCount = array();   // number of foods in each meal, used for the rowspan
+
+while ($row = mysqli_fetch_assoc($result)) {
+    $meals[] = $row;
+
+    if (isset($mealCount[$row["meal_type"]]))
+        $mealCount[$row["meal_type"]]++;
+    else
+        $mealCount[$row["meal_type"]] = 1;
+}
+
+mysqli_close($conn);
+
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,8 +69,8 @@
 
     <script>
         // food eaten today and the daily goal for calories protein carbs and fats
-        var eaten = [1630, 79, 225, 44];
-        var goals = [2200, 138, 248, 73];
+        var eaten = [<?php echo $eatenCalories . ", " . $eatenProtein . ", " . $eatenCarbs . ", " . $eatenFat; ?>];
+        var goals = [<?php echo $goalCalories . ", " . $goalProtein . ", " . $goalCarbs . ", " . $goalFat; ?>];
         var barIds = ["calBar", "proteinBar", "carbBar", "fatBar"];
 
         // runs when the page loads (body onload)
@@ -40,10 +101,10 @@
             <div class="collapse navbar-collapse" id="mainNav">
                 <ul class="navbar-nav ms-auto align-items-xl-center">
                     <li class="nav-item"><a class="nav-link text-nowrap" href="index.html">Home</a></li>
-                    <li class="nav-item"><a class="nav-link text-nowrap active" aria-current="page" href="dashboard.html">Dashboard</a></li>
-                    <li class="nav-item"><a class="nav-link text-nowrap" href="log-food.html">Log Food</a></li>
-                    <li class="nav-item"><a class="nav-link text-nowrap" href="food-database.html">Food Database</a></li>
-                    <li class="nav-item"><a class="nav-link text-nowrap" href="progress.html">Progress</a></li>
+                    <li class="nav-item"><a class="nav-link text-nowrap active" aria-current="page" href="dashboard.php">Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link text-nowrap" href="log-food.php">Log Food</a></li>
+                    <li class="nav-item"><a class="nav-link text-nowrap" href="food-database.php">Food Database</a></li>
+                    <li class="nav-item"><a class="nav-link text-nowrap" href="progress.php">Progress</a></li>
                     <li class="nav-item"><a class="nav-link text-nowrap" href="goals.html">Goals &amp; Profile</a></li>
                     <li class="nav-item"><a class="nav-link text-nowrap" href="calculate.html">Calculator</a></li>
                     <li class="nav-item"><a class="nav-link text-nowrap" href="questionnaire.html">Feedback</a></li>
@@ -58,39 +119,39 @@
 
     <main class="container my-4 flex-grow-1">
         <h1 class="display-5 fw-bold">Today&rsquo;s Dashboard</h1>
-        <p class="lead">Sunday, 25 October 2026 &mdash; here is how today compares with your daily goals.</p>
+        <p class="lead"><?php echo $dateText; ?> &mdash; here is how today compares with your daily goals.</p>
 
-        <!-- four summary cards -->
+        <!-- four summary cards: values come from the latest row of the day_logs table -->
         <div class="row g-3 mb-4">
             <div class="col-6 col-lg-3">
                 <div class="card text-white bg-danger text-center h-100">
                     <div class="card-body">
-                        <p class="h3 fw-bold mb-0">1,630</p>
-                        <p class="mb-0">of 2,200 kcal</p>
+                        <p class="h3 fw-bold mb-0"><?php echo number_format($eatenCalories); ?></p>
+                        <p class="mb-0">of <?php echo number_format($goalCalories); ?> kcal</p>
                     </div>
                 </div>
             </div>
             <div class="col-6 col-lg-3">
                 <div class="card text-white bg-dark text-center h-100">
                     <div class="card-body">
-                        <p class="h3 fw-bold mb-0">79 g</p>
-                        <p class="mb-0">of 138 g protein</p>
+                        <p class="h3 fw-bold mb-0"><?php echo $eatenProtein; ?> g</p>
+                        <p class="mb-0">of <?php echo $goalProtein; ?> g protein</p>
                     </div>
                 </div>
             </div>
             <div class="col-6 col-lg-3">
                 <div class="card text-white bg-danger text-center h-100">
                     <div class="card-body">
-                        <p class="h3 fw-bold mb-0">225 g</p>
-                        <p class="mb-0">of 248 g carbs</p>
+                        <p class="h3 fw-bold mb-0"><?php echo $eatenCarbs; ?> g</p>
+                        <p class="mb-0">of <?php echo $goalCarbs; ?> g carbs</p>
                     </div>
                 </div>
             </div>
             <div class="col-6 col-lg-3">
                 <div class="card text-white bg-dark text-center h-100">
                     <div class="card-body">
-                        <p class="h3 fw-bold mb-0">44 g</p>
-                        <p class="mb-0">of 73 g fat</p>
+                        <p class="h3 fw-bold mb-0"><?php echo $eatenFat; ?> g</p>
+                        <p class="mb-0">of <?php echo $goalFat; ?> g fat</p>
                     </div>
                 </div>
             </div>
@@ -120,7 +181,7 @@
 
         <!-- meals table -->
         <h2 class="text-danger">Meals eaten today</h2>
-        <p>Your logged meals, grouped by mealtime.</p>
+        <p>Your logged meals, grouped by mealtime (read from the meals and foods tables).</p>
         <div class="table-responsive mb-5">
             <table class="table table-striped table-hover table-bordered align-middle">
                 <caption>Values per portion eaten</caption>
@@ -136,80 +197,59 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr>
-                        <td class="fw-bold" rowspan="2">Breakfast</td>
-                        <td>Omani bread (rakhal) with honey</td>
-                        <td>1 piece</td>
-                        <td class="text-end">250</td>
-                        <td class="text-end">6</td>
-                        <td class="text-end">45</td>
-                        <td class="text-end">5</td>
-                    </tr>
-                    <tr>
-                        <td>Karak tea</td>
-                        <td>1 cup</td>
-                        <td class="text-end">120</td>
-                        <td class="text-end">3</td>
-                        <td class="text-end">18</td>
-                        <td class="text-end">4</td>
-                    </tr>
-                    <tr>
-                        <td class="fw-bold" rowspan="2">Lunch</td>
-                        <td>Chicken majboos</td>
-                        <td>1 plate</td>
-                        <td class="text-end">650</td>
-                        <td class="text-end">38</td>
-                        <td class="text-end">75</td>
-                        <td class="text-end">20</td>
-                    </tr>
-                    <tr>
-                        <td>Laban</td>
-                        <td>1 cup</td>
-                        <td class="text-end">90</td>
-                        <td class="text-end">6</td>
-                        <td class="text-end">10</td>
-                        <td class="text-end">3</td>
-                    </tr>
-                    <tr>
-                        <td class="fw-bold">Snack</td>
-                        <td>Khalas dates</td>
-                        <td>5 dates</td>
-                        <td class="text-end">120</td>
-                        <td class="text-end">1</td>
-                        <td class="text-end">32</td>
-                        <td class="text-end">0</td>
-                    </tr>
-                    <tr>
-                        <td class="fw-bold">Dinner</td>
-                        <td>Harees</td>
-                        <td>1 bowl</td>
-                        <td class="text-end">400</td>
-                        <td class="text-end">25</td>
-                        <td class="text-end">45</td>
-                        <td class="text-end">12</td>
-                    </tr>
+                    <?php
+                    if (count($meals) == 0) {
+                        print("<tr><td colspan='7' class='text-center text-muted py-3'>No meals are linked to this day.</td></tr>");
+                    }
+
+                    // the meal name is printed once for each group of foods
+                    $lastMeal = "";
+
+                    foreach ($meals as $m) {
+                        print("<tr>");
+
+                        if ($m["meal_type"] != $lastMeal) {
+                            print("<td class='fw-bold' rowspan='" . $mealCount[$m["meal_type"]] . "'>" . $m["meal_type"] . "</td>");
+                            $lastMeal = $m["meal_type"];
+                        }
+
+                        print("<td>" . htmlspecialchars($m["name"]) . "</td>");
+
+                        // show the number of portions when it is not 1
+                        if ($m["servings"] == 1)
+                            print("<td>" . htmlspecialchars($m["portion"]) . "</td>");
+                        else
+                            print("<td>" . (float)$m["servings"] . " x " . htmlspecialchars($m["portion"]) . "</td>");
+
+                        print("<td class='text-end'>" . number_format(round($m["calories"] * $m["servings"])) . "</td>");
+                        print("<td class='text-end'>" . round($m["protein"] * $m["servings"]) . "</td>");
+                        print("<td class='text-end'>" . round($m["carbs"] * $m["servings"]) . "</td>");
+                        print("<td class='text-end'>" . round($m["fat"] * $m["servings"]) . "</td>");
+                        print("</tr>");
+                    }
+                    ?>
                 </tbody>
                 <tfoot class="fw-bold">
                     <tr class="table-danger">
                         <td colspan="3">Total eaten</td>
-                        <td class="text-end">1,630</td>
-                        <td class="text-end">79</td>
-                        <td class="text-end">225</td>
-                        <td class="text-end">44</td>
+                        <td class="text-end"><?php echo number_format($eatenCalories); ?></td>
+                        <td class="text-end"><?php echo $eatenProtein; ?></td>
+                        <td class="text-end"><?php echo $eatenCarbs; ?></td>
+                        <td class="text-end"><?php echo $eatenFat; ?></td>
                     </tr>
                     <tr>
                         <td colspan="3">Daily goal</td>
-                        <td class="text-end">2,200</td>
-                        <td class="text-end">138</td>
-                        <td class="text-end">248</td>
-                        <td class="text-end">73</td>
+                        <td class="text-end"><?php echo number_format($goalCalories); ?></td>
+                        <td class="text-end"><?php echo $goalProtein; ?></td>
+                        <td class="text-end"><?php echo $goalCarbs; ?></td>
+                        <td class="text-end"><?php echo $goalFat; ?></td>
                     </tr>
                     <tr class="table-secondary">
                         <td colspan="3">Remaining</td>
-                        <td class="text-end">570</td>
-                        <td class="text-end">59</td>
-                        <td class="text-end">23</td>
-                        <td class="text-end">29</td>
+                        <td class="text-end"><?php echo number_format($leftCalories); ?></td>
+                        <td class="text-end"><?php echo $leftProtein; ?></td>
+                        <td class="text-end"><?php echo $leftCarbs; ?></td>
+                        <td class="text-end"><?php echo $leftFat; ?></td>
                     </tr>
                 </tfoot>
             </table>
@@ -217,13 +257,13 @@
 
         <h2 class="text-danger">What next?</h2>
         <ul class="list-group mb-4">
-            <li class="list-group-item">Add your next meal on the <a href="log-food.html">Log Food</a> page</li>
-            <li class="list-group-item">Look up a dish in the <a href="food-database.html">Food Database</a></li>
-            <li class="list-group-item">See your whole week on the <a href="progress.html">Progress</a> page</li>
+            <li class="list-group-item">Add your next meal on the <a href="log-food.php">Log Food</a> page</li>
+            <li class="list-group-item">Look up a dish in the <a href="food-database.php">Food Database</a></li>
+            <li class="list-group-item">See your whole week on the <a href="progress.php">Progress</a> page</li>
         </ul>
 
         <div class="alert alert-danger">
-            You still have <strong>59 g of protein</strong> left today. Want to change your targets?
+            You still have <strong><?php echo $leftProtein; ?> g of protein</strong> left today. Want to change your targets?
             Visit <a href="goals.html" class="alert-link">Goals &amp; Profile</a>.
         </div>
     </main>

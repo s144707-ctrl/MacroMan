@@ -1,7 +1,7 @@
 /* =====================================================================
    MacrOman - js/tables.js  (Part 3 - Member C)
    Dynamic tables for:
-     - food-database.html  -> Food Database table
+     - food-database.php  -> Food Database table
      - progress.html       -> 7-Day Macro History table
    Contents:
      1. Two constructors: Food() and DayLog()
@@ -151,7 +151,7 @@ function showAddedModal(title, message) {
 
 
 /* ---------------------------------------------------------------------
-   3a. FOOD DATABASE TABLE (food-database.html)
+   3a. FOOD DATABASE TABLE (food-database.php)
    --------------------------------------------------------------------- */
 
 /**
