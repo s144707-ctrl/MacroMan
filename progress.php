@@ -67,7 +67,6 @@ if ($searchStatus == "met")
 else if ($searchStatus == "under")
     $sql .= " AND calories < $minCalories";
 
-$sql .= " ORDER BY log_date";
 
 $days = array();
 $result = mysqli_query($conn, $sql);
@@ -77,14 +76,33 @@ while ($row = mysqli_fetch_assoc($result)) {
 }
 
 // averages of ALL logged days for the summary cards
-$sql = "SELECT AVG(calories) AS c, AVG(protein) AS p, AVG(carbs) AS cb, AVG(fat) AS f FROM day_logs";
-$result = mysqli_query($conn, $sql);
-$avg = mysqli_fetch_assoc($result);
+$totalCalories = 0;
+$totalProtein = 0;
+$totalCarbs = 0;
+$totalFat = 0;
+$dayCount = 0;
 
-$avgCalories = round($avg["c"]);
-$avgProtein = round($avg["p"]);
-$avgCarbs = round($avg["cb"]);
-$avgFat = round($avg["f"]);
+$result = mysqli_query($conn, "SELECT * FROM day_logs");
+
+while ($row = mysqli_fetch_assoc($result)) {
+    $totalCalories += $row["calories"];
+    $totalProtein += $row["protein"];
+    $totalCarbs += $row["carbs"];
+    $totalFat += $row["fat"];
+    $dayCount++;
+}
+
+if ($dayCount > 0) {
+    $avgCalories = round($totalCalories / $dayCount);
+    $avgProtein = round($totalProtein / $dayCount);
+    $avgCarbs = round($totalCarbs / $dayCount);
+    $avgFat = round($totalFat / $dayCount);
+} else {
+    $avgCalories = 0;
+    $avgProtein = 0;
+    $avgCarbs = 0;
+    $avgFat = 0;
+}
 
 // adherence = average as a percent of the goal, capped at 100
 $calorieAdherence = min(100, round($avgCalories / $goalCalories * 100));
@@ -117,7 +135,7 @@ mysqli_close($conn);
             <div class="collapse navbar-collapse" id="mainNav">
                 <ul class="navbar-nav ms-auto align-items-xl-center">
                     <li class="nav-item"><a class="nav-link text-nowrap" href="index.html">Home</a></li>
-                    <li class="nav-item"><a class="nav-link text-nowrap" href="dashboard.php">Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link text-nowrap" href="dashboard.html">Dashboard</a></li>
                     <li class="nav-item"><a class="nav-link text-nowrap" href="log-food.php">Log Food</a></li>
                     <li class="nav-item"><a class="nav-link text-nowrap" href="food-database.php">Food Database</a></li>
                     <li class="nav-item"><a class="nav-link text-nowrap active" aria-current="page" href="progress.php">Progress</a></li>

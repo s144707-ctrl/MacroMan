@@ -85,32 +85,6 @@ $sql = "INSERT IGNORE INTO dishes(name, protein) VALUES
 $result = mysqli_query($conn, $sql);
 print("Records added to dishes <br/>");
 
-// meals table links a day (day_logs) to the foods eaten (foods) with foreign keys
-// the table is dropped first so the new servings column is added
-mysqli_query($conn, "DROP TABLE IF EXISTS meals");
-
-$sql = "CREATE TABLE IF NOT EXISTS meals(
-            meal_id int auto_increment primary key,
-            log_id int not null,
-            meal_type varchar(10) not null,
-            food_id int not null,
-            servings decimal(3,1) not null default 1 check (servings > 0),
-            unique (log_id, meal_type, food_id),
-            foreign key (log_id) references day_logs(log_id) on delete cascade,
-            foreign key (food_id) references foods(food_id) on delete cascade )";
-$result = mysqli_query($conn, $sql);
-print("Table meals is ready <br/>");
-
-$sql = "INSERT IGNORE INTO meals(log_id, meal_type, food_id) VALUES
-        ((SELECT log_id FROM day_logs WHERE log_date = '2026-10-25'), 'Breakfast', (SELECT food_id FROM foods WHERE name = 'Omani Bread (Rakhal) with Honey')),
-        ((SELECT log_id FROM day_logs WHERE log_date = '2026-10-25'), 'Breakfast', (SELECT food_id FROM foods WHERE name = 'Karak Tea')),
-        ((SELECT log_id FROM day_logs WHERE log_date = '2026-10-25'), 'Lunch', (SELECT food_id FROM foods WHERE name = 'Chicken Majboos')),
-        ((SELECT log_id FROM day_logs WHERE log_date = '2026-10-25'), 'Lunch', (SELECT food_id FROM foods WHERE name = 'Laban')),
-        ((SELECT log_id FROM day_logs WHERE log_date = '2026-10-25'), 'Snack', (SELECT food_id FROM foods WHERE name = 'Khalas Dates')),
-        ((SELECT log_id FROM day_logs WHERE log_date = '2026-10-25'), 'Dinner', (SELECT food_id FROM foods WHERE name = 'Harees'))";
-$result = mysqli_query($conn, $sql);
-print("Records added to meals <br/>");
-
 mysqli_close($conn);
 
 

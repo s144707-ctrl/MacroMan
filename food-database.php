@@ -157,7 +157,7 @@ $categories = array("Traditional Omani", "Gulf Specialties", "Beverages", "Dates
             <div class="collapse navbar-collapse" id="mainNav">
                 <ul class="navbar-nav ms-auto align-items-xl-center">
                     <li class="nav-item"><a class="nav-link text-nowrap" href="index.html">Home</a></li>
-                    <li class="nav-item"><a class="nav-link text-nowrap" href="dashboard.php">Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link text-nowrap" href="dashboard.html">Dashboard</a></li>
                     <li class="nav-item"><a class="nav-link text-nowrap" href="log-food.php">Log Food</a></li>
                     <li class="nav-item"><a class="nav-link text-nowrap active" aria-current="page" href="food-database.php">Food Database</a></li>
                     <li class="nav-item"><a class="nav-link text-nowrap" href="progress.php">Progress</a></li>

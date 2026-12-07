@@ -66,7 +66,7 @@ mysqli_close($conn);
             <div class="collapse navbar-collapse" id="mainNav">
                 <ul class="navbar-nav ms-auto align-items-xl-center">
                     <li class="nav-item"><a class="nav-link text-nowrap" href="index.html">Home</a></li>
-                    <li class="nav-item"><a class="nav-link text-nowrap" href="dashboard.php">Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link text-nowrap" href="dashboard.html">Dashboard</a></li>
                     <li class="nav-item"><a class="nav-link text-nowrap active" aria-current="page" href="log-food.php">Log Food</a></li>
                     <li class="nav-item"><a class="nav-link text-nowrap" href="food-database.php">Food Database</a></li>
                     <li class="nav-item"><a class="nav-link text-nowrap" href="progress.php">Progress</a></li>
@@ -155,7 +155,7 @@ mysqli_close($conn);
                         <ul class="mb-0">
                             <li class="mb-2">Be accurate with portion sizes (e.g., 1 plate vs 0.5 plate).</li>
                             <li class="mb-2">If you can't find your dish, search the <a href="food-database.php">Food Database</a> first.</li>
-                            <li>Once logged, check your updated totals on the <a href="dashboard.php">Dashboard</a>.</li>
+                            <li>Once logged, check your updated totals on the <a href="dashboard.html">Dashboard</a>.</li>
                         </ul>
                     </div>
                 </div>
