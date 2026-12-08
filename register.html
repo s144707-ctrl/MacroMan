@@ -7,14 +7,34 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" />
 
     <script>
+        // ---------- shared helpers ----------
+
+        // shows an error message under a field and marks the input red
+        // inputId: id of the input (can be empty for radio/checkbox groups)
+        // errorId: id of the div that holds the message
+        function showError(inputId, errorId, message) {
+            if (inputId != "")
+                document.getElementById(inputId).classList.add("is-invalid");
+            var box = document.getElementById(errorId);
+            box.innerHTML = message;
+            box.classList.add("d-block");
+        }
+
+        // removes the error message and the red border from a field
+        function clearError(inputId, errorId) {
+            if (inputId != "")
+                document.getElementById(inputId).classList.remove("is-invalid");
+            var box = document.getElementById(errorId);
+            box.innerHTML = "";
+            box.classList.remove("d-block");
+        }
+
+        // ---------- Login form (small form, Bootstrap built-in check) ----------
         // runs when the page loads (body onload)
-        // adds bootstrap validation to every form with the needs-validation class
+        // adds bootstrap validation to the login form
         function enableValidation() {
-
             var forms = document.querySelectorAll(".needs-validation");
-
             for (var i = 0; i < forms.length; i++) {
-
                 forms[i].addEventListener("submit", function (event) {
                     if (!this.checkValidity()) {
                         event.preventDefault();
@@ -23,6 +43,121 @@
                     this.classList.add("was-validated");
                 });
             }
+        }
+
+        // ---------- Register form validation ----------
+        // called by onsubmit="return validateRegister()"
+        // returns true  -> the form is sent to register_result.php
+        // returns false -> the form stays on the page and errors are shown
+        function validateRegister() {
+            var valid = true;
+
+            // regular expressions used in this function
+            var nameRegex = /^[A-Za-z][A-Za-z .'-]*$/;            // letters, spaces, dot, apostrophe, dash
+            var emailRegex = /^[\w.+-]+@[\w-]+(\.[\w-]+)*\.[A-Za-z]{2,}$/;  // name@domain.ext
+            var passRegex = /^(?=.*[A-Za-z])(?=.*[0-9]).{8,20}$/;  // 8-20 chars, at least 1 letter and 1 digit
+
+            // 1- full name: required + regex + length (3 to 60)
+            var name = document.getElementById("reg_name").value.trim();
+            clearError("reg_name", "err_name");
+            if (name == "") {
+                showError("reg_name", "err_name", "Full name is required.");
+                valid = false;
+            } else if (name.length < 3 || name.length > 60) {
+                showError("reg_name", "err_name", "Full name must be between 3 and 60 characters.");
+                valid = false;
+            } else if (!nameRegex.test(name)) {
+                showError("reg_name", "err_name", "Full name can contain English letters and spaces only.");
+                valid = false;
+            }
+
+            // 2- email: required + regex
+            var email = document.getElementById("reg_email").value.trim();
+            clearError("reg_email", "err_email");
+            if (email == "") {
+                showError("reg_email", "err_email", "Email is required.");
+                valid = false;
+            } else if (!emailRegex.test(email)) {
+                showError("reg_email", "err_email", "Enter a valid email, for example name@example.com.");
+                valid = false;
+            }
+
+            // 3- password: required + regex (length 8-20, letter and digit)
+            var pass = document.getElementById("reg_password").value;
+            clearError("reg_password", "err_password");
+            if (pass == "") {
+                showError("reg_password", "err_password", "Password is required.");
+                valid = false;
+            } else if (!passRegex.test(pass)) {
+                showError("reg_password", "err_password", "Password must be 8-20 characters and include at least one letter and one number.");
+                valid = false;
+            }
+
+            // 4- confirm password: logical check (must match the password)
+            var confirmPass = document.getElementById("reg_confirm").value;
+            clearError("reg_confirm", "err_confirm");
+            if (confirmPass == "") {
+                showError("reg_confirm", "err_confirm", "Please confirm your password.");
+                valid = false;
+            } else if (confirmPass != pass) {
+                showError("reg_confirm", "err_confirm", "Passwords do not match.");
+                valid = false;
+            }
+
+            // 5- date of birth: required + range (age from 14 to 86 -> 1940 to 2012)
+            var birth = document.getElementById("reg_birth").value;
+            clearError("reg_birth", "err_birth");
+            if (birth == "") {
+                showError("reg_birth", "err_birth", "Date of birth is required.");
+                valid = false;
+            } else {
+                var year = parseInt(birth.substring(0, 4));
+                if (year < 1940 || year > 2012) {
+                    showError("reg_birth", "err_birth", "Year of birth must be between 1940 and 2012.");
+                    valid = false;
+                }
+            }
+
+            // 6- gender: one radio button must be selected
+            clearError("", "err_gender");
+            if (!document.getElementById("gender_male").checked && !document.getElementById("gender_female").checked) {
+                showError("", "err_gender", "Please select your gender.");
+                valid = false;
+            }
+
+            // 7- interests: at least one checkbox must be ticked
+            var interests = document.getElementsByName("interest[]");
+            var ticked = 0;
+            for (var i = 0; i < interests.length; i++) {
+                if (interests[i].checked)
+                    ticked++;
+            }
+            clearError("", "err_interest");
+            if (ticked == 0) {
+                showError("", "err_interest", "Choose at least one interest.");
+                valid = false;
+            }
+
+            // 8- terms of use: must be accepted
+            clearError("accept_terms", "err_terms");
+            if (!document.getElementById("accept_terms").checked) {
+                showError("accept_terms", "err_terms", "You must agree to the terms of use before registering.");
+                valid = false;
+            }
+
+            return valid;
+        }
+
+        // clears all error messages when the Clear (reset) button is pressed
+        function clearRegisterErrors() {
+            var boxes = document.querySelectorAll("#registerForm .invalid-feedback");
+            for (var i = 0; i < boxes.length; i++) {
+                boxes[i].innerHTML = "";
+                boxes[i].classList.remove("d-block");
+            }
+            var inputs = document.querySelectorAll("#registerForm .is-invalid");
+            for (var j = 0; j < inputs.length; j++)
+                inputs[j].classList.remove("is-invalid");
         }
     </script>
 
@@ -77,7 +212,7 @@
                     <div class="card-body p-4">
                         <h2 class="h4 text-danger mb-3">Login</h2>
 
-                        <form action="https://httpbin.org/get" method="get" class="needs-validation" novalidate>
+                        <form action="login_result.php" method="post" class="needs-validation" novalidate>
                             <input type="hidden" name="form_type" value="login" />
 
                             <div class="mb-3">
@@ -109,68 +244,76 @@
                     <div class="card-body p-4">
                         <h2 class="h4 text-danger mb-3">Create an Account</h2>
 
-                        <form action="https://httpbin.org/get" method="get" class="needs-validation" novalidate>
+                        <form id="registerForm" action="register_result.php" method="post" novalidate onsubmit="return validateRegister()" onreset="clearRegisterErrors()">
                             <input type="hidden" name="form_type" value="register" />
 
                             <div class="mb-3">
                                 <label for="reg_name" class="form-label fw-bold">Full name <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control" id="reg_name" name="full_name" placeholder="e.g. Maryam Al Balushi" required />
-                                <div class="invalid-feedback">Please enter your full name.</div>
+                                <input type="text" class="form-control" id="reg_name" name="full_name" placeholder="e.g. Maryam Al Balushi" />
+                                <div class="invalid-feedback" id="err_name"></div>
                             </div>
 
                             <div class="mb-3">
                                 <label for="reg_email" class="form-label fw-bold">Email <span class="text-danger">*</span></label>
-                                <input type="email" class="form-control" id="reg_email" name="email" placeholder="you@example.com" required />
-                                <div class="invalid-feedback">Please enter a valid email address.</div>
+                                <input type="email" class="form-control" id="reg_email" name="email" placeholder="you@example.com" />
+                                <div class="invalid-feedback" id="err_email"></div>
                             </div>
 
                             <div class="mb-3">
                                 <label for="reg_password" class="form-label fw-bold">Password <span class="text-danger">*</span></label>
-                                <input type="password" class="form-control" id="reg_password" name="password" minlength="8" autocomplete="new-password" required />
-                                <div class="form-text">At least 8 characters</div>
-                                <div class="invalid-feedback">Password must be at least 8 characters long.</div>
+                                <input type="password" class="form-control" id="reg_password" name="password" maxlength="20" autocomplete="new-password" />
+                                <div class="form-text">8&ndash;20 characters, with at least one letter and one number</div>
+                                <div class="invalid-feedback" id="err_password"></div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="reg_confirm" class="form-label fw-bold">Confirm password <span class="text-danger">*</span></label>
+                                <input type="password" class="form-control" id="reg_confirm" name="confirm_password" maxlength="20" autocomplete="new-password" />
+                                <div class="invalid-feedback" id="err_confirm"></div>
                             </div>
 
                             <div class="mb-3">
                                 <label for="reg_birth" class="form-label fw-bold">Date of birth <span class="text-danger">*</span></label>
-                                <input type="date" class="form-control" id="reg_birth" name="birth_date" min="1940-01-01" max="2012-12-31" required />
-                                <div class="invalid-feedback">Please select a valid date of birth (1940&ndash;2012).</div>
+                                <input type="date" class="form-control" id="reg_birth" name="birth_date" min="1940-01-01" max="2012-12-31" />
+                                <div class="invalid-feedback" id="err_birth"></div>
                             </div>
 
                             <div class="mb-3">
                                 <label class="form-label fw-bold d-block">Gender <span class="text-danger">*</span></label>
                                 <div class="form-check form-check-inline">
-                                    <input class="form-check-input" type="radio" name="gender" id="gender_male" value="male" required />
+                                    <input class="form-check-input" type="radio" name="gender" id="gender_male" value="male" />
                                     <label class="form-check-label" for="gender_male">Male</label>
                                 </div>
                                 <div class="form-check form-check-inline">
-                                    <input class="form-check-input" type="radio" name="gender" id="gender_female" value="female" required />
+                                    <input class="form-check-input" type="radio" name="gender" id="gender_female" value="female" />
                                     <label class="form-check-label" for="gender_female">Female</label>
                                 </div>
+                                <div class="invalid-feedback" id="err_gender"></div>
                             </div>
 
                             <div class="mb-3">
-                                <label class="form-label fw-bold d-block">I am interested in</label>
+                                <label class="form-label fw-bold d-block">I am interested in <span class="text-danger">*</span></label>
                                 <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" id="int_loss" name="interest" value="weight_loss" />
+                                    <input class="form-check-input" type="checkbox" id="int_loss" name="interest[]" value="weight_loss" />
                                     <label class="form-check-label" for="int_loss">Losing weight</label>
                                 </div>
                                 <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" id="int_muscle" name="interest" value="muscle_gain" />
+                                    <input class="form-check-input" type="checkbox" id="int_muscle" name="interest[]" value="muscle_gain" />
                                     <label class="form-check-label" for="int_muscle">Building muscle</label>
                                 </div>
                                 <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" id="int_healthy" name="interest" value="healthy_eating" />
+                                    <input class="form-check-input" type="checkbox" id="int_healthy" name="interest[]" value="healthy_eating" />
                                     <label class="form-check-label" for="int_healthy">Eating healthier</label>
                                 </div>
+                                <div class="invalid-feedback" id="err_interest"></div>
                             </div>
 
                             <div class="form-check mb-4">
-                                <input class="form-check-input" type="checkbox" id="accept_terms" name="accept_terms" value="yes" required />
+                                <input class="form-check-input" type="checkbox" id="accept_terms" name="accept_terms" value="yes" />
                                 <label class="form-check-label" for="accept_terms">
                                     I agree to the terms of use <span class="text-danger">*</span>
                                 </label>
-                                <div class="invalid-feedback">You must agree to the terms of use before registering.</div>
+                                <div class="invalid-feedback" id="err_terms"></div>
                             </div>
 
                             <button type="submit" class="btn btn-danger me-2">Create account</button>
