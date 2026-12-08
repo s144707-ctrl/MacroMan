@@ -7,26 +7,150 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" />
 
     <script>
-        // runs when the page loads (body onload)
-        // adds bootstrap validation to every form with the needs-validation class
-        function enableValidation() {
+        // ---------- shared helpers ----------
 
-            var forms = document.querySelectorAll(".needs-validation");
+        // shows an error message under a field and marks the input red
+        function showError(inputId, errorId, message) {
+            if (inputId != "")
+                document.getElementById(inputId).classList.add("is-invalid");
+            var box = document.getElementById(errorId);
+            box.innerHTML = message;
+            box.classList.add("d-block");
+        }
 
-            for (var i = 0; i < forms.length; i++) {
+        // removes the error message and the red border from a field
+        function clearError(inputId, errorId) {
+            if (inputId != "")
+                document.getElementById(inputId).classList.remove("is-invalid");
+            var box = document.getElementById(errorId);
+            box.innerHTML = "";
+            box.classList.remove("d-block");
+        }
 
-                forms[i].addEventListener("submit", function (event) {
-                    if (!this.checkValidity()) {
-                        event.preventDefault();
-                        event.stopPropagation();
-                    }
-                    this.classList.add("was-validated");
-                });
+        // checks that a number field is filled, is a number and is inside [min, max]
+        // returns true when the value is correct
+        function checkRange(inputId, errorId, label, min, max) {
+            var text = document.getElementById(inputId).value.trim();
+            clearError(inputId, errorId);
+            if (text == "") {
+                showError(inputId, errorId, label + " is required.");
+                return false;
             }
+            var value = Number(text);
+            if (isNaN(value)) {
+                showError(inputId, errorId, label + " must be a number.");
+                return false;
+            }
+            if (value < min || value > max) {
+                showError(inputId, errorId, label + " must be between " + min + " and " + max + ".");
+                return false;
+            }
+            return true;
+        }
+
+        // shows the current value of a range slider next to its label
+        function showPercent(sliderId, outputId) {
+            document.getElementById(outputId).innerHTML = document.getElementById(sliderId).value + "%";
+        }
+
+        // ---------- Goals form validation ----------
+        // called by onsubmit="return validateGoals()"
+        // returns true  -> the form is sent to goals_result.php
+        // returns false -> the form stays on the page and errors are shown
+        function validateGoals() {
+            var valid = true;
+
+            // 1- profile photo: optional, but if chosen it must be .png / .jpg / .jpeg (regex)
+            var photo = document.getElementById("photo").value;
+            var photoRegex = /\.(png|jpe?g)$/i;
+            clearError("photo", "err_photo");
+            if (photo != "" && !photoRegex.test(photo)) {
+                showError("photo", "err_photo", "Profile photo must be a PNG or JPG image.");
+                valid = false;
+            }
+
+            // 2- age: required + whole number (regex) + range 13-90
+            if (checkRange("age", "err_age", "Age", 13, 90)) {
+                if (!/^[0-9]+$/.test(document.getElementById("age").value.trim())) {
+                    showError("age", "err_age", "Age must be a whole number.");
+                    valid = false;
+                }
+            } else {
+                valid = false;
+            }
+
+            // 3- height and weight: required + range
+            if (!checkRange("height", "err_height", "Height", 120, 230))
+                valid = false;
+            if (!checkRange("weight", "err_weight", "Weight", 30, 250))
+                valid = false;
+
+            // 4- drop-down lists: a value must be chosen
+            clearError("activity", "err_activity");
+            if (document.getElementById("activity").value == "") {
+                showError("activity", "err_activity", "Please choose your activity level.");
+                valid = false;
+            }
+            clearError("goal_type", "err_goal");
+            if (document.getElementById("goal_type").value == "") {
+                showError("goal_type", "err_goal", "Please choose your main goal.");
+                valid = false;
+            }
+
+            // 5- calories: required + range 1200-4500
+            if (!checkRange("calories", "err_calories", "Daily calories", 1200, 4500))
+                valid = false;
+
+            // 6- logical check: protein + carbs + fat must add up to 100%
+            var protein = parseInt(document.getElementById("protein_pct").value);
+            var carbs = parseInt(document.getElementById("carbs_pct").value);
+            var fat = parseInt(document.getElementById("fat_pct").value);
+            var total = protein + carbs + fat;
+            clearError("", "err_macros");
+            if (total != 100) {
+                showError("", "err_macros", "Protein, carbs and fat must add up to 100% (now " + total + "%).");
+                valid = false;
+            }
+
+            // 7- logical check: the goal must make sense with the weight
+            var weight = Number(document.getElementById("weight").value);
+            var goal = document.getElementById("goal_type").value;
+            if (goal == "lose" && weight > 0 && weight < 45) {
+                showError("goal_type", "err_goal", "Losing weight is not recommended below 45 kg. Choose Maintain or Gain.");
+                valid = false;
+            }
+
+            // 8- notes: optional, maximum 300 characters (length)
+            var notes = document.getElementById("notes").value.trim();
+            clearError("notes", "err_notes");
+            if (notes.length > 300) {
+                showError("notes", "err_notes", "Notes can be at most 300 characters (now " + notes.length + ").");
+                valid = false;
+            }
+
+            return valid;
+        }
+
+        // clears all error messages and resets the % labels when Reset is pressed
+        function clearGoalsErrors() {
+            var boxes = document.querySelectorAll("#goalsForm .invalid-feedback");
+            for (var i = 0; i < boxes.length; i++) {
+                boxes[i].innerHTML = "";
+                boxes[i].classList.remove("d-block");
+            }
+            var inputs = document.querySelectorAll("#goalsForm .is-invalid");
+            for (var j = 0; j < inputs.length; j++)
+                inputs[j].classList.remove("is-invalid");
+            // wait until the browser resets the sliders, then update the labels
+            setTimeout(function () {
+                showPercent("protein_pct", "protein_out");
+                showPercent("carbs_pct", "carbs_out");
+                showPercent("fat_pct", "fat_out");
+            }, 0);
         }
     </script>
 </head>
-<body class="d-flex flex-column min-vh-100" onload="enableValidation()">
+<body class="d-flex flex-column min-vh-100">
 
     <nav class="navbar navbar-expand-xl navbar-dark bg-dark">
 
@@ -68,7 +192,7 @@
             Tell us about yourself and set your daily targets. Your dashboard and progress pages compare what you eat against these numbers.
         </p>
 
-        <form action="https://httpbin.org/get" method="get" class="needs-validation" novalidate>
+        <form id="goalsForm" action="goals_result.php" method="post" enctype="multipart/form-data" novalidate onsubmit="return validateGoals()" onreset="clearGoalsErrors()">
             <input type="hidden" name="user_id" value="MO-1024" />
             <input type="hidden" name="form_type" value="goals" />
 
@@ -83,36 +207,38 @@
                             <div class="mb-3">
                                 <label for="photo" class="form-label fw-bold">Profile photo</label>
                                 <input type="file" class="form-control" id="photo" name="profile_photo" accept="image/png, image/jpeg" />
-                                <div class="form-text">PNG or JPG</div>
+                                <div class="form-text">Optional &ndash; PNG or JPG</div>
+                                <div class="invalid-feedback" id="err_photo"></div>
                             </div>
 
                             <div class="mb-3">
                                 <label for="age" class="form-label fw-bold">Age (years) <span class="text-danger">*</span></label>
-                                <input type="number" class="form-control" id="age" name="age" min="13" max="90" placeholder="21" required />
-                                <div class="invalid-feedback">Please enter an age between 13 and 90.</div>
+                                <input type="number" class="form-control" id="age" name="age" min="13" max="90" placeholder="21" />
+                                <div class="invalid-feedback" id="err_age"></div>
                             </div>
 
                             <div class="mb-3">
                                 <label for="height" class="form-label fw-bold">Height (cm) <span class="text-danger">*</span></label>
-                                <input type="number" class="form-control" id="height" name="height_cm" min="120" max="230" placeholder="172" required />
-                                <div class="invalid-feedback">Please enter a height between 120 and 230 cm.</div>
+                                <input type="number" class="form-control" id="height" name="height_cm" min="120" max="230" placeholder="172" />
+                                <div class="invalid-feedback" id="err_height"></div>
                             </div>
 
                             <div class="mb-3">
                                 <label for="weight" class="form-label fw-bold">Current weight (kg) <span class="text-danger">*</span></label>
-                                <input type="number" class="form-control" id="weight" name="weight_kg" min="30" max="250" step="0.1" placeholder="78.5" required />
-                                <div class="invalid-feedback">Please enter a weight between 30 and 250 kg.</div>
+                                <input type="number" class="form-control" id="weight" name="weight_kg" min="30" max="250" step="0.1" placeholder="78.5" />
+                                <div class="invalid-feedback" id="err_weight"></div>
                             </div>
 
                             <div class="mb-0">
                                 <label for="activity" class="form-label fw-bold">Activity level <span class="text-danger">*</span></label>
-                                <select class="form-select" id="activity" name="activity_level" required>
+                                <select class="form-select" id="activity" name="activity_level">
+                                    <option value="">-- Choose --</option>
                                     <option value="sedentary">Little or no exercise</option>
                                     <option value="light">Light: 1&ndash;3 days a week</option>
                                     <option value="moderate" selected>Moderate: 3&ndash;5 days a week</option>
                                     <option value="active">Very active: 6&ndash;7 days a week</option>
                                 </select>
-                                <div class="invalid-feedback">Please choose your activity level.</div>
+                                <div class="invalid-feedback" id="err_activity"></div>
                             </div>
                         </div>
                     </div>
@@ -125,42 +251,44 @@
 
                             <div class="mb-3">
                                 <label for="goal_type" class="form-label fw-bold">Main goal <span class="text-danger">*</span></label>
-                                <select class="form-select" id="goal_type" name="goal_type" required>
+                                <select class="form-select" id="goal_type" name="goal_type">
+                                    <option value="">-- Choose --</option>
                                     <option value="lose">Lose weight</option>
                                     <option value="maintain" selected>Maintain weight</option>
                                     <option value="gain">Gain muscle</option>
                                 </select>
-                                <div class="invalid-feedback">Please choose your main goal.</div>
+                                <div class="invalid-feedback" id="err_goal"></div>
                             </div>
 
                             <div class="mb-3">
                                 <label for="calories" class="form-label fw-bold">Calories per day (kcal) <span class="text-danger">*</span></label>
-                                <input type="number" class="form-control" id="calories" name="daily_calories" min="1200" max="4500" step="50" value="2200" required />
-                                <div class="invalid-feedback">Please enter daily calories between 1,200 and 4,500 kcal.</div>
+                                <input type="number" class="form-control" id="calories" name="daily_calories" min="1200" max="4500" step="50" value="2200" />
+                                <div class="invalid-feedback" id="err_calories"></div>
                             </div>
 
                             <div class="mb-3">
-                                <label for="protein_pct" class="form-label fw-bold">Protein share of calories</label>
-                                <input type="range" class="form-range" id="protein_pct" name="protein_percent" min="10" max="40" step="5" value="25" />
+                                <label for="protein_pct" class="form-label fw-bold">Protein share of calories: <span class="text-danger" id="protein_out"></span></label>
+                                <input type="range" class="form-range" id="protein_pct" oninput="showPercent('protein_pct', 'protein_out')" name="protein_percent" min="10" max="40" step="5" value="25" />
                                 <div class="d-flex justify-content-between small text-muted">
                                     <span>10%</span><span>25%</span><span>40%</span>
                                 </div>
                             </div>
 
                             <div class="mb-3">
-                                <label for="carbs_pct" class="form-label fw-bold">Carbohydrate share of calories</label>
-                                <input type="range" class="form-range" id="carbs_pct" name="carbs_percent" min="30" max="65" step="5" value="45" />
+                                <label for="carbs_pct" class="form-label fw-bold">Carbohydrate share of calories: <span class="text-danger" id="carbs_out"></span></label>
+                                <input type="range" class="form-range" id="carbs_pct" oninput="showPercent('carbs_pct', 'carbs_out')" name="carbs_percent" min="30" max="65" step="5" value="45" />
                                 <div class="d-flex justify-content-between small text-muted">
                                     <span>30%</span><span>45%</span><span>65%</span>
                                 </div>
                             </div>
 
                             <div class="mb-0">
-                                <label for="fat_pct" class="form-label fw-bold">Fat share of calories</label>
-                                <input type="range" class="form-range" id="fat_pct" name="fat_percent" min="15" max="40" step="5" value="30" />
+                                <label for="fat_pct" class="form-label fw-bold">Fat share of calories: <span class="text-danger" id="fat_out"></span></label>
+                                <input type="range" class="form-range" id="fat_pct" oninput="showPercent('fat_pct', 'fat_out')" name="fat_percent" min="15" max="40" step="5" value="30" />
                                 <div class="d-flex justify-content-between small text-muted">
                                     <span>15%</span><span>30%</span><span>40%</span>
                                 </div>
+                                <div class="invalid-feedback" id="err_macros"></div>
                             </div>
                         </div>
                     </div>
@@ -177,6 +305,8 @@
                     <div class="mb-4">
                         <label for="notes" class="form-label fw-bold">Foods you avoid or anything we should know</label>
                         <textarea class="form-control" id="notes" name="diet_notes" rows="4" placeholder="e.g. No seafood, I fast on Mondays and Thursdays"></textarea>
+                        <div class="form-text">Optional &ndash; up to 300 characters</div>
+                        <div class="invalid-feedback" id="err_notes"></div>
                     </div>
 
                     <button type="submit" class="btn btn-danger me-2">Save goals</button>
@@ -202,6 +332,12 @@
         &copy; 2026 MacrOman &mdash; Team Prospects | COMP3700, Sultan Qaboos University
     </footer>
 
+    <script>
+        // show the starting % values next to the three sliders
+        showPercent("protein_pct", "protein_out");
+        showPercent("carbs_pct", "carbs_out");
+        showPercent("fat_pct", "fat_out");
+    </script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
