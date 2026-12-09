@@ -7,11 +7,9 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" />
 
     <script>
-
         // shows bootstrap feedback on one field
         // if isValid is true the field turns green, otherwise it turns red and shows the error message
         function setFieldStatus(inputId, errorId, isValid, errorMessage) {
-
             var input = document.getElementById(inputId);
             var errorBox = document.getElementById(errorId);
 
@@ -19,8 +17,7 @@
                 input.classList.remove("is-invalid");
                 input.classList.add("is-valid");
                 errorBox.innerHTML = "";
-            } 
-            else {
+            } else {
                 input.classList.remove("is-valid");
                 input.classList.add("is-invalid");
                 errorBox.innerHTML = errorMessage;
@@ -28,75 +25,53 @@
         }
 
         // runs when the form is submitted
-        // checks every field and shows the thank you message only if all of them are valid
-        function validateQuestionnaire(event) {
-
-            event.preventDefault(); // stop the page from reloading so we can check the fields first
-
-            var allValid = true;    // becomes false as soon as any field fails its check
-
+        // returns true to submit to feedback_result.php, or false to stop and show errors
+        function validateQuestionnaire() {
+            var allValid = true;
 
             // name regex: first and last name, letters only, at least 2 letters each
-            // ^[A-Za-z]{2,}      -> starts with a word of 2+ English letters
-            // (\s+[A-Za-z]{2,})+ -> then one or more spaces followed by another word (so at least 2 words)
-            // $                  -> nothing else allowed after the last word (no digits or symbols)
             var nameValue = document.getElementById("fb_name").value.trim();
             var nameRegex = /^[A-Za-z]{2,}(\s+[A-Za-z]{2,})+$/;
 
-
             if (nameRegex.test(nameValue)) {
                 setFieldStatus("fb_name", "nameError", true, "");
-            } 
-            else {
+            } else {
                 setFieldStatus("fb_name", "nameError", false, "Enter your first and last name using English letters only (e.g. Ahmed Alhinai).");
                 allValid = false;
             }
 
             // email regex: must end with squ.edu.om or student.squ.edu.om
-            // [A-Za-z0-9._-]+    -> the part before @ (letters, digits, dot, underscore, dash)
-            // @(student\.)?      -> the @ sign, then "student." is optional
-            // squ\.edu\.om$      -> must finish with squ.edu.om (the i flag ignores upper/lower case)
             var emailValue = document.getElementById("fb_email").value.trim();
-
             var emailRegex = /^[A-Za-z0-9._-]+@(student\.)?squ\.edu\.om$/i;
 
             if (emailRegex.test(emailValue)) {
                 setFieldStatus("fb_email", "emailError", true, "");
-            } 
-            
-            else {
+            } else {
                 setFieldStatus("fb_email", "emailError", false, "Please enter a valid SQU email (e.g. s144707@student.squ.edu.om or user@squ.edu.om).");
                 allValid = false;
             }
 
             // phone regex: 8 digits starting with 7 or 9 with an optional +968 at the start
-            // (\+968\s?)?  -> optional Oman country code, optionally followed by one space
-            // [79]         -> first digit must be 7 or 9 (Omani mobile numbers)
-            // [0-9]{7}$    -> exactly 7 more digits, so 8 digits in total
             var phoneValue = document.getElementById("fb_phone").value.trim();
             var phoneRegex = /^(\+968\s?)?[79][0-9]{7}$/;
 
-
             if (phoneRegex.test(phoneValue)) {
                 setFieldStatus("fb_phone", "phoneError", true, "");
-            } 
-            else {
+            } else {
                 setFieldStatus("fb_phone", "phoneError", false, "Enter a valid 8-digit Omani mobile number starting with 9 or 7 (e.g. 91234567 or +968 91234567).");
                 allValid = false;
             }
 
-            // role select: the first option has an empty value, so "" means the user did not choose a role
+            // role select
             var roleValue = document.getElementById("fb_role").value;
             if (roleValue !== "") {
                 setFieldStatus("fb_role", "roleError", true, "");
-            } 
-            else {
+            } else {
                 setFieldStatus("fb_role", "roleError", false, "Please select your role at SQU.");
                 allValid = false;
             }
 
-            // satisfaction radios: loop over the 4 radio buttons and keep the value of the checked one
-            // if none is checked selectedRating stays "" and the red error text under the radios is shown
+            // satisfaction radios
             var ratingRadios = document.getElementsByName("satisfaction");
             var selectedRating = "";
 
@@ -109,66 +84,41 @@
             var ratingError = document.getElementById("ratingError");
             if (selectedRating !== "") {
                 ratingError.style.display = "none";
-            } 
-            
-            else {
+            } else {
                 ratingError.style.display = "block";
                 allValid = false;
             }
 
-            // comments textarea: trim() removes spaces at both ends, then it must have at least 10 characters
+            // comments textarea: must have at least 10 characters
             var commentsValue = document.getElementById("fb_comments").value.trim();
-            
             if (commentsValue.length >= 10) {
                 setFieldStatus("fb_comments", "commentsError", true, "");
-            } 
-            else {
+            } else {
                 setFieldStatus("fb_comments", "commentsError", false, "Please write at least 10 characters of feedback.");
                 allValid = false;
             }
 
-            // show the success message only when every check passed
-            var resultBox = document.getElementById("submitResult");
-            
-            if (allValid) {
-                resultBox.className = "alert alert-success mt-4";
-                resultBox.innerHTML = "<strong>Thank you, " + nameValue + "!</strong> Your feedback (" + selectedRating + ") has been submitted successfully.";
-                resultBox.style.display = "block";
-            } 
-            
-            else {
-                resultBox.style.display = "none";
-            }
-
-            return false;
+            return allValid;
         }
 
         // runs when the page loads and when the form is reset
-        // removes the green and red feedback and hides the messages
         function resetQuestionnaire() {
-            
             var ids = ["fb_name", "fb_email", "fb_phone", "fb_role", "fb_comments"];
-            
+
             for (var i = 0; i < ids.length; i++) {
                 var el = document.getElementById(ids[i]);
                 el.classList.remove("is-valid");
                 el.classList.remove("is-invalid");
             }
 
-
             document.getElementById("ratingError").style.display = "none";
-            document.getElementById("submitResult").style.display = "none";
         }
     </script>
-
-
 </head>
 <body class="d-flex flex-column min-vh-100" onload="resetQuestionnaire()">
 
     <nav class="navbar navbar-expand-xl navbar-dark bg-dark">
-
         <div class="container-fluid px-lg-4">
-
             <a class="navbar-brand d-flex align-items-center" href="index.html">
                 <img src="images/Logo.png" alt="MacrOman logo" width="40" class="me-2" />
                 MacrOman
@@ -208,29 +158,30 @@
 
                 <div class="card shadow-sm">
                     <div class="card-body p-4">
-                        <form id="questionnaireForm" onsubmit="return validateQuestionnaire(event)" onreset="resetQuestionnaire()" novalidate>
+                        <!-- sends the form data to feedback_result.php -->
+                        <form id="questionnaireForm" action="feedback_result.php" method="post" onsubmit="return validateQuestionnaire()" onreset="resetQuestionnaire()" novalidate>
 
                             <div class="mb-3">
                                 <label for="fb_name" class="form-label fw-bold">Full Name <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control" id="fb_name" placeholder="e.g. Ahmed Alhinai" />
+                                <input type="text" class="form-control" id="fb_name" name="fb_name" placeholder="e.g. Ahmed Alhinai" />
                                 <div id="nameError" class="invalid-feedback"></div>
                             </div>
 
                             <div class="mb-3">
                                 <label for="fb_email" class="form-label fw-bold">SQU Email <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control" id="fb_email" placeholder="e.g. s144707@student.squ.edu.om" />
+                                <input type="text" class="form-control" id="fb_email" name="fb_email" placeholder="e.g. s144707@student.squ.edu.om" />
                                 <div id="emailError" class="invalid-feedback"></div>
                             </div>
 
                             <div class="mb-3">
                                 <label for="fb_phone" class="form-label fw-bold">Omani Phone Number <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control" id="fb_phone" placeholder="e.g. 91234567 or +968 91234567" />
+                                <input type="text" class="form-control" id="fb_phone" name="fb_phone" placeholder="e.g. 91234567 or +968 91234567" />
                                 <div id="phoneError" class="invalid-feedback"></div>
                             </div>
 
                             <div class="mb-3">
                                 <label for="fb_role" class="form-label fw-bold">Who are you? <span class="text-danger">*</span></label>
-                                <select class="form-select" id="fb_role">
+                                <select class="form-select" id="fb_role" name="fb_role">
                                     <option value="">-- Choose your role --</option>
                                     <option value="student">SQU Student</option>
                                     <option value="faculty">SQU Faculty / Staff</option>
@@ -263,30 +214,28 @@
                             <div class="mb-3">
                                 <label class="form-label fw-bold d-block">Which features did you enjoy most?</label>
                                 <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" id="feat_db" value="Omani Food Database" />
+                                    <input class="form-check-input" type="checkbox" name="features[]" id="feat_db" value="Omani & Gulf Food Database" />
                                     <label class="form-check-label" for="feat_db">Omani &amp; Gulf Food Database</label>
                                 </div>
                                 <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" id="feat_calc" value="Calorie Calculator" />
+                                    <input class="form-check-input" type="checkbox" name="features[]" id="feat_calc" value="Daily Calorie & Macro Calculator" />
                                     <label class="form-check-label" for="feat_calc">Daily Calorie &amp; Macro Calculator</label>
                                 </div>
                                 <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" id="feat_game" value="Protein Quiz Game" />
+                                    <input class="form-check-input" type="checkbox" name="features[]" id="feat_game" value="Fun Protein Quiz Game" />
                                     <label class="form-check-label" for="feat_game">Fun Protein Quiz Game</label>
                                 </div>
                             </div>
 
                             <div class="mb-4">
                                 <label for="fb_comments" class="form-label fw-bold">Suggestions or Missing Omani Dishes <span class="text-danger">*</span></label>
-                                <textarea class="form-control" id="fb_comments" rows="4" placeholder="Tell us what we should add or improve..."></textarea>
+                                <textarea class="form-control" id="fb_comments" name="fb_comments" rows="4" placeholder="Tell us what we should add or improve..."></textarea>
                                 <div id="commentsError" class="invalid-feedback"></div>
                             </div>
 
                             <button type="submit" class="btn btn-danger me-2">Submit Feedback</button>
                             <button type="reset" class="btn btn-outline-secondary">Clear Form</button>
                         </form>
-
-                        <div id="submitResult" role="alert"></div>
                     </div>
                 </div>
             </div>
